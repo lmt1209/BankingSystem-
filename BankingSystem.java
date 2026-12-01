@@ -1,46 +1,96 @@
+
+import java.math.BigDecimal;
 import java.util.Scanner;
 
 public class BankingSystem {
 
-    static String accountName = "John";
-    static double balance = 1000;
+    
+    static class Account {
 
-    public static void deposit(double a) {
+        private String accountName;
+        private BigDecimal balance;
 
-        balance = balance + a;
+        public Account(String accountName, BigDecimal balance) {
+            this.accountName = accountName;
+            this.balance = balance;
+        }
 
-        System.out.println("Deposit successful!");
-        System.out.println("New Balance: " + balance);
-    }
+        public String getAccountName() {
+            return accountName;
+        }
 
-    public static void withdraw(double a) {
+        public BigDecimal getBalance() {
+            return balance;
+        }
 
-        if (a <= balance) {
+        public void deposit(BigDecimal amount) {
+            if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException(
+                    "Deposit amount must be greater than zero."
+                );
+            }
 
-            balance = balance - a;
+            balance = balance.add(amount);
+        }
 
-            System.out.println("Withdrawal successful!");
-            System.out.println("New Balance: " + balance);
+        public boolean withdraw(BigDecimal amount) {
+            if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException(
+                    "Withdrawal amount must be greater than zero."
+                );
+            }
 
-        } else {
-            System.out.println("Insufficient balance.");
+            if (amount.compareTo(balance) > 0) {
+                return false;
+            }
+
+            balance = balance.subtract(amount);
+            return true;
         }
     }
 
-    public static void display() {
+    
+    public static void display(Account account) {
+        System.out.println("\nAccount Name: " + account.getAccountName());
+        System.out.println("Balance: " + account.getBalance());
+    }
 
-        System.out.println("Account Name: " + accountName);
-        System.out.println("Balance: " + balance);
+    // Reads and validates a monetary amount
+    public static BigDecimal readAmount(Scanner sc) {
+        while (true) {
+            System.out.print("Enter amount: ");
+            String input = sc.nextLine();
+
+            try {
+                BigDecimal amount = new BigDecimal(input);
+
+                if (amount.scale() > 2) {
+                    System.out.println(
+                        "Invalid amount. Only two decimal places are allowed."
+                    );
+                    continue;
+                }
+
+                return amount;
+
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter a valid number.");
+            }
+        }
     }
 
     public static void main(String[] args) {
 
         Scanner sc = new Scanner(System.in);
 
+        Account account = new Account(
+            "John",
+            new BigDecimal("1000.00")
+        );
+
         int choice = 0;
 
         do {
-
             System.out.println("\n===== BANKING SYSTEM =====");
             System.out.println("1. Display Account");
             System.out.println("2. Deposit");
@@ -48,36 +98,65 @@ public class BankingSystem {
             System.out.println("4. Exit");
 
             System.out.print("Enter choice: ");
-            choice = sc.nextInt();
 
-            if (choice == 1) {
+            String input = sc.nextLine();
 
-                display();
+            try {
+                choice = Integer.parseInt(input);
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid choice. Please enter a number.");
+                continue;
+            }
 
-            } else if (choice == 2) {
+            switch (choice) {
 
-                System.out.print("Enter amount: ");
-                double amount = sc.nextDouble();
+                case 1:
+                    display(account);
+                    break;
 
-                deposit(amount);
+                case 2:
+                    try {
+                        BigDecimal depositAmount = readAmount(sc);
+                        account.deposit(depositAmount);
 
-            } else if (choice == 3) {
+                        System.out.println("Deposit successful!");
+                        System.out.println(
+                            "New Balance: " + account.getBalance()
+                        );
 
-                System.out.print("Enter amount: ");
-                double amount = sc.nextDouble();
+                    } catch (IllegalArgumentException e) {
+                        System.out.println(e.getMessage());
+                    }
+                    break;
 
-                withdraw(amount);
+                case 3:
+                    try {
+                        BigDecimal withdrawAmount = readAmount(sc);
 
-            } else if (choice == 4) {
+                        if (account.withdraw(withdrawAmount)) {
+                            System.out.println("Withdrawal successful!");
+                            System.out.println(
+                                "New Balance: " + account.getBalance()
+                            );
+                        } else {
+                            System.out.println("Insufficient balance.");
+                        }
 
-                System.out.println("Thank you for banking!");
+                    } catch (IllegalArgumentException e) {
+                        System.out.println(e.getMessage());
+                    }
+                    break;
 
-            } else {
+                case 4:
+                    System.out.println("Thank you for banking!");
+                    break;
 
-                System.out.println("Invalid choice.");
+                default:
+                    System.out.println("Invalid choice.");
             }
 
         } while (choice != 4);
 
+        sc.close();
     }
 }
